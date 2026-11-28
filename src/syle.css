@@ -38,26 +38,42 @@ a, a:hover {
   text-decoration: none;
 }
 
-iframe {
-  display: none;
-  /* min-width: 0px;
-  width: 0px;
-  max-width: 0px;
-
-  min-height: 0px;
-  height: 0px;
-  max-height: 0px; */
+/*
+ * All iframes stay in the layout (never display: none), so the YouTube
+ * 360 renderer keeps a real size. Hidden players are only invisible.
+ */
+.stage {
+  position: relative;
 }
 
-iframe.visible {
-  display: block;
-  /* min-width: inherit;
-  width: inherit;
-  max-width: inherit;
+.stage iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
 
-  min-height: inherit;
-  height: inherit;
-  max-height: inherit; */
+.stage iframe.visible {
+  position: relative;
+  display: block;
+  visibility: visible;
+}
+
+/* Transparent layer over the visible video: it gets the drag to look around */
+.stage .drag-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  cursor: grab;
+  touch-action: none;
+  outline: none;
+}
+
+.stage .drag-layer.dragging {
+  cursor: grabbing;
 }
 
 @keyframes spin {

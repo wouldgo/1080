@@ -38,9 +38,12 @@
           </div>
         </div>
 
-        <div id="player-0"></div>
-        <div id="player-1"></div>
-        <div id="player-2"></div>
+        <div class="stage">
+          <div id="player-0"></div>
+          <div id="player-1"></div>
+          <div id="player-2"></div>
+          <div class="drag-layer" tabindex="0" title="Trascina per girarti nel video 360°"></div>
+        </div>
       </div>
       <div role="progressbar" class="mdc-linear-progress hidden">
           <div class="mdc-linear-progress__buffering-dots"></div>
@@ -68,6 +71,7 @@
 
     <script src="src/interaction.js" type="module"></script>
     <script src="src/player.js" type="module"></script>
+    <script src="src/look.js" type="module"></script>
     <script src="src/controls.js" type="module"></script>
     <script src="./node_modules/@material/linear-progress/dist/mdc.linearProgress.min.js"></script>
     <script src="https://www.youtube.com/iframe_api"></script>

@@ -215,6 +215,9 @@ window.onYouTubeIframeAPIReady = () => {
         playerFocused = 0;
 
         bodyElement.dispatchEvent(playStatus);
+        bodyElement.dispatchEvent(new window.CustomEvent('player:focus', {
+          'detail': {'index': 0, 'player': thisPlayer}
+        }));
       } else if (isPlaying &&
         newState === YT.PlayerState.PLAYING) {
         const playStatus = new window.Event('player:playing');
@@ -224,6 +227,9 @@ window.onYouTubeIframeAPIReady = () => {
         playerFocused = 0;
 
         bodyElement.dispatchEvent(playStatus);
+        bodyElement.dispatchEvent(new window.CustomEvent('player:focus', {
+          'detail': {'index': 0, 'player': thisPlayer}
+        }));
       } else if (newState === YT.PlayerState.ENDED) {
 
         location.reload();
@@ -280,6 +286,9 @@ window.onYouTubeIframeAPIReady = () => {
         playerFocused = 1;
 
         bodyElement.dispatchEvent(playStatus);
+        bodyElement.dispatchEvent(new window.CustomEvent('player:focus', {
+          'detail': {'index': 1, 'player': thisPlayer}
+        }));
       } else if (isPlaying &&
         newState === YT.PlayerState.PLAYING) {
         const playStatus = new window.Event('player:playing');
@@ -289,6 +298,9 @@ window.onYouTubeIframeAPIReady = () => {
         playerFocused = 1;
 
         bodyElement.dispatchEvent(playStatus);
+        bodyElement.dispatchEvent(new window.CustomEvent('player:focus', {
+          'detail': {'index': 1, 'player': thisPlayer}
+        }));
       } else if (newState === YT.PlayerState.ENDED) {
 
         location.reload();
@@ -345,6 +357,9 @@ window.onYouTubeIframeAPIReady = () => {
         playerFocused = 2;
 
         bodyElement.dispatchEvent(playStatus);
+        bodyElement.dispatchEvent(new window.CustomEvent('player:focus', {
+          'detail': {'index': 2, 'player': thisPlayer}
+        }));
       } else if (isPlaying &&
         newState === YT.PlayerState.PLAYING) {
         const playStatus = new window.Event('player:playing');
@@ -354,6 +369,9 @@ window.onYouTubeIframeAPIReady = () => {
         playerFocused = 2;
 
         bodyElement.dispatchEvent(playStatus);
+        bodyElement.dispatchEvent(new window.CustomEvent('player:focus', {
+          'detail': {'index': 2, 'player': thisPlayer}
+        }));
       } else if (newState === YT.PlayerState.ENDED) {
 
         location.reload();
