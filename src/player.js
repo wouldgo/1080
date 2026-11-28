@@ -128,7 +128,7 @@ window.onYouTubeIframeAPIReady = () => {
       'width': resolution[0],
       'videoId': videoIds[0],
       'playerVars': {
-        'origin': document.domain,
+        'origin': window.location.origin,
         'controls': 0,
         'disablekb': 1,
         'fs': 0,
@@ -143,7 +143,7 @@ window.onYouTubeIframeAPIReady = () => {
       'width': resolution[0],
       'videoId': videoIds[1],
       'playerVars': {
-        'origin': document.domain,
+        'origin': window.location.origin,
         'controls': 0,
         'disablekb': 1,
         'fs': 0,
@@ -158,7 +158,7 @@ window.onYouTubeIframeAPIReady = () => {
       'width': resolution[0],
       'videoId': videoIds[2],
       'playerVars': {
-        'origin': document.domain,
+        'origin': window.location.origin,
         'controls': 0,
         'disablekb': 1,
         'fs': 0,
