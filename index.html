@@ -1,51 +1,52 @@
 <!DOCTYPE html>
-<html>
+<html lang="it">
   <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>
       "Una furtiva lagrima" | L'elisir d'amore (1832)
     </title>
+    <link rel="icon" href="./resources/favicon.ico" sizes="16x16 32x32 48x48">
+    <link rel="icon" href="./resources/icon-192.png" type="image/png" sizes="192x192">
+    <link rel="apple-touch-icon" href="./resources/apple-touch-icon.png">
     <link href="src/syle.css" rel="stylesheet" type="text/css">
-    <link href="./node_modules/@material/linear-progress/dist/mdc.linear-progress.min.css" rel="stylesheet" type="text/css">
+    <link href="https://cdn.jsdelivr.net/npm/@material/linear-progress@3.1.0/dist/mdc.linear-progress.min.css" rel="stylesheet" type="text/css">
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+          "omnitone": "https://cdn.jsdelivr.net/npm/omnitone@2.0.0/build/omnitone.min.esm.js"
+        }
+      }
+    </script>
   </head>
   <body>
-    <div class="arrow-left">
-      <i class="material-icons md-3-rem prev hidden">arrow_back</i>
-    </div>
-
-    <div class="viewport">
-      <div class="time hidden">#</div>
-      <div>
-        <div class="banner hidden">
-          <div></div>
-          <div class="text">
-            <div>"Una furtiva lagrima" | <i>L'elisir d'amore</i> (1832)</div>
-            <div>Musica: Gaetano Donizetti</div>
-            <div>Libretto: Felice Romani</div>
-            <div></div>
-            <div>Orchestra e Coro del Maggio Musicale Fiorentino</div>
-            <div>Maestro concertatore e direttore: Fabrizio Maria Carminati</div>
-            <div>Regia: Pier Francesco Maestrini</div>
-            <div>Teatro del Maggio Musicale Fiorentino, 4 luglio 2019</div>
-            <div>360° video</div>
-          </div>
-          <div></div>
-
-          <div class="logos">
-            <div>
-              <img src="./resources/front.png">
-            </div>
-          </div>
+    <!-- Center: the welcome text, then the 360 video that fills the space -->
+    <main class="center">
+      <section class="banner hidden">
+        <div class="text">
+          <p class="title">"Una furtiva lagrima" | <i>L'elisir d'amore</i> (1832)</p>
+          <p>Musica: Gaetano Donizetti</p>
+          <p>Libretto: Felice Romani</p>
+          <p class="gap">Orchestra e Coro del Maggio Musicale Fiorentino</p>
+          <p>Maestro concertatore e direttore: Fabrizio Maria Carminati</p>
+          <p>Regia: Pier Francesco Maestrini</p>
+          <p>Teatro del Maggio Musicale Fiorentino, 4 luglio 2019</p>
+          <p>360° video</p>
         </div>
+        <img class="logos" src="./resources/front.png" alt="">
+      </section>
 
-        <div class="stage">
-          <div id="player-0"></div>
-          <div id="player-1"></div>
-          <div id="player-2"></div>
-          <div class="drag-layer" tabindex="0" title="Trascina per girarti nel video 360°"></div>
-        </div>
+      <div class="stage">
+        <div class="drag-layer" tabindex="0" title="Trascina per girarti nel video 360°"></div>
       </div>
-      <div role="progressbar" class="mdc-linear-progress hidden">
+    </main>
+
+    <!-- Bottom: the timeline (while playing) and the buttons -->
+    <footer class="bar">
+      <div class="timeline">
+        <div role="progressbar" class="mdc-linear-progress hidden">
           <div class="mdc-linear-progress__buffering-dots"></div>
           <div class="mdc-linear-progress__buffer"></div>
           <div class="mdc-linear-progress__bar mdc-linear-progress__primary-bar">
@@ -55,25 +56,22 @@
             <span class="mdc-linear-progress__bar-inner"></span>
           </div>
         </div>
+        <div class="time hidden">#</div>
+      </div>
+
       <div class="controls">
-        <i class="material-icons md-3-rem replay hidden">skip_previous</i>
-        <i class="material-icons md-3-rem play hidden">play_arrow</i>
-        <i class="material-icons md-3-rem pause hidden">pause_circle_filled</i>
+        <i class="material-icons replay hidden" title="Ricomincia">skip_previous</i>
+        <i class="material-icons prev hidden" title="Punto di ripresa precedente">arrow_back</i>
+        <i class="material-icons play hidden" title="Play">play_arrow</i>
+        <i class="material-icons pause hidden" title="Pausa">pause_circle_filled</i>
+        <i class="material-icons next hidden" title="Punto di ripresa successivo">arrow_forward</i>
+        <i class="material-icons audio-mode hidden">headphones</i>
+        <i class="material-icons loading spin">gamepad</i>
       </div>
-      <div class="loading">
-        <i class="material-icons md-3-rem spin">gamepad</i>
-      </div>
-    </div>
+    </footer>
 
-    <div class="arrow-right">
-      <i class="material-icons md-3-rem next hidden">arrow_forward</i>
-    </div>
-
-    <script src="src/interaction.js" type="module"></script>
-    <script src="src/player.js" type="module"></script>
     <script src="src/look.js" type="module"></script>
     <script src="src/controls.js" type="module"></script>
-    <script src="./node_modules/@material/linear-progress/dist/mdc.linearProgress.min.js"></script>
-    <script src="https://www.youtube.com/iframe_api"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@material/linear-progress@3.1.0/dist/mdc.linearProgress.min.js"></script>
   </body>
 </html>

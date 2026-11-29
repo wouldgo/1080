@@ -1,0 +1,5 @@
+# Source and encoded videos: they go to the CDN, not to git
+video/
+
+# Runtime libraries come from jsDelivr (see index.html)
+node_modules/

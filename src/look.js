@@ -1,79 +1,115 @@
 /*
  * Look around inside the 360 video (3DoF: yaw and pitch).
  *
- * We do not depend on the drag inside the YouTube iframe. A transparent
- * layer gets the mouse / touch / keyboard input and we move the camera
- * with the official IFrame API: player.setSphericalProperties().
- * https://developers.google.com/youtube/iframe_api_reference#Spherical_Video_Controls
+ * A transparent layer gets the mouse / touch / keyboard input and moves
+ * the camera of the 360 sphere (sphere.js). The sound field follows the
+ * camera (audio.js).
  *
  * Each of the 3 videos has its own view. When you go to another video and
  * then come back, the view is the same as when you left it.
  */
+import {setView} from './sphere.js';
+
 const bodyElement = document.querySelector('body')
   , dragLayer = document.querySelector('.drag-layer')
   , views = new Map()
+  , defaultView = {'yaw': 0, 'pitch': 0, 'fov': 100}
   , keyStep = 5
   , clampPitch = value => Math.max(-90, Math.min(90, value))
-  , wrapYaw = value => ((value % 360) + 360) % 360;
+  , wrapYaw = value => ((value % 360) + 360) % 360
+  // Inertia after the drag: the speed goes down by e every frictionMs
+  , frictionMs = 325
+  // Below this speed (degrees per ms) the inertia stops
+  , minSpeed = 0.002
+  // If the pointer did not move in the last stillMs before release, no inertia
+  , stillMs = 80;
 
 let focused = null
-  , drag = null;
+  , drag = null
+  , inertia = null;
 
-const viewOf = (index, player) => {
+const viewOf = index => {
     if (!views.has(index)) {
-      // First time: start from the default view of the video
-      const start = (player.getSphericalProperties && player.getSphericalProperties()) || {};
-
-      views.set(index, {
-        'yaw': Number(start.yaw) || 0,
-        'pitch': Number(start.pitch) || 0,
-        'fov': Number(start.fov) || 100
-      });
+      // First time: start from the center of the video
+      views.set(index, Object.assign({}, defaultView));
     }
 
     return views.get(index);
   }
   , apply = () => {
-    if (!focused || !focused.player.setSphericalProperties) {
-
-      return;
+    if (focused) {
+      setView(viewOf(focused.index));
     }
-    const view = viewOf(focused.index, focused.player);
-
-    focused.player.setSphericalProperties({
-      'yaw': view.yaw,
-      'pitch': view.pitch,
-      'roll': 0,
-      'fov': view.fov
-    });
   }
   , turn = (deltaYaw, deltaPitch) => {
     if (!focused) {
 
       return;
     }
-    const view = viewOf(focused.index, focused.player);
+    const view = viewOf(focused.index);
 
     view.yaw = wrapYaw(view.yaw + deltaYaw);
     view.pitch = clampPitch(view.pitch + deltaPitch);
     apply();
   };
 
-bodyElement.addEventListener('player:focus', event => {
-  const {index, player} = event.detail;
-
-  focused = {index, player};
-  // Put back the saved view of this video. Do it again a bit later,
-  // because the 360 renderer can need some time after the switch.
-  apply();
-  window.setTimeout(apply, 150);
-  window.setTimeout(apply, 600);
-
-  const props = player.getSphericalProperties ? player.getSphericalProperties() : null;
-
-  if (!props || Object.keys(props).length === 0) {
-    console.warn(`Video ${index}: YouTube does not report it as a 360 video in the embedded player.`);
+const stopInertia = () => {
+    if (inertia) {
+      window.cancelAnimationFrame(inertia.request);
+      inertia = null;
+    }
   }
+  , startInertia = (speedYaw, speedPitch) => {
+    stopInertia();
+    if (Math.hypot(speedYaw, speedPitch) < minSpeed) {
+
+      return;
+    }
+    inertia = {
+      'yaw': speedYaw,
+      'pitch': speedPitch,
+      'last': window.performance.now(),
+      'request': 0
+    };
+
+    const step = now => {
+      if (!inertia) {
+
+        return;
+      }
+      const elapsed = Math.min(now - inertia.last, 50)
+        , decay = Math.exp(-elapsed / frictionMs);
+
+      inertia.last = now;
+      turn(inertia.yaw * elapsed, inertia.pitch * elapsed);
+      inertia.yaw *= decay;
+      inertia.pitch *= decay;
+
+      if (Math.hypot(inertia.yaw, inertia.pitch) < minSpeed) {
+        inertia = null;
+
+        return;
+      }
+      inertia.request = window.requestAnimationFrame(step);
+    };
+
+    inertia.request = window.requestAnimationFrame(step);
+  };
+
+// End of the video: the next play starts again from the center
+bodyElement.addEventListener('player:ended', () => {
+  stopInertia();
+  views.clear();
+  focused = null;
+}, false);
+
+bodyElement.addEventListener('player:focus', event => {
+  const {index} = event.detail;
+
+  stopInertia();
+  focused = {index};
+  // Put back the saved view of this video
+  apply();
 }, false);
 
 dragLayer.addEventListener('pointerdown', event => {
@@ -81,7 +117,14 @@ dragLayer.addEventListener('pointerdown', event => {
 
     return;
   }
-  drag = {'x': event.clientX, 'y': event.clientY};
+  stopInertia();
+  drag = {
+    'posX': event.clientX,
+    'posY': event.clientY,
+    'time': event.timeStamp,
+    'speedYaw': 0,
+    'speedPitch': 0
+  };
   dragLayer.setPointerCapture(event.pointerId);
   dragLayer.classList.add('dragging');
   dragLayer.focus();
@@ -92,18 +135,37 @@ dragLayer.addEventListener('pointermove', event => {
 
     return;
   }
-  const view = viewOf(focused.index, focused.player)
-    // Degrees for each pixel: the field of view divided by the width
-    , degPerPixel = view.fov / (dragLayer.clientWidth || 800)
-    , deltaX = event.clientX - drag.x
-    , deltaY = event.clientY - drag.y;
+  const view = viewOf(focused.index)
+    // Degrees for each pixel: the field of view divided by the size
+    // (the fov is measured on the longer side of the viewport)
+    , degPerPixel = view.fov /
+      (Math.max(dragLayer.clientWidth, dragLayer.clientHeight) || 800)
+    , deltaX = event.clientX - drag.posX
+    , deltaY = event.clientY - drag.posY
+    // "Grab" feeling, like on YouTube: drag right -> look left
+    , deltaYaw = -deltaX * degPerPixel
+    , deltaPitch = deltaY * degPerPixel
+    , elapsed = event.timeStamp - drag.time;
 
-  drag = {'x': event.clientX, 'y': event.clientY};
-  // "Grab" feeling, like on YouTube: drag right -> look left
-  turn(-deltaX * degPerPixel, deltaY * degPerPixel);
+  if (elapsed > 0) {
+    // Smooth the speed a bit, so one jumpy event does not decide the inertia
+    const weight = Math.min(1, elapsed / 50);
+
+    drag.speedYaw += ((deltaYaw / elapsed) - drag.speedYaw) * weight;
+    drag.speedPitch += ((deltaPitch / elapsed) - drag.speedPitch) * weight;
+  }
+  drag.posX = event.clientX;
+  drag.posY = event.clientY;
+  drag.time = event.timeStamp;
+  turn(deltaYaw, deltaPitch);
 }, false);
 
-const endDrag = () => {
+const endDrag = event => {
+  if (drag &&
+    event.type === 'pointerup' &&
+    event.timeStamp - drag.time < stillMs) {
+    startInertia(drag.speedYaw, drag.speedPitch);
+  }
   drag = null;
   dragLayer.classList.remove('dragging');
 };
@@ -122,6 +184,7 @@ dragLayer.addEventListener('keydown', event => {
 
   if (move) {
     event.preventDefault();
+    stopInertia();
     turn(move[0], move[1]);
   }
 }, false);

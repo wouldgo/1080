@@ -11,8 +11,7 @@
     "Promise": true,
     "document": true,
     "Map": true,
-    "window": true,
-    "YT": true
+    "window": true
   },
   "rules": {
     "comma-dangle": [

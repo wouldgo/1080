@@ -6,7 +6,7 @@
   "author": "Dario Andrei <wouldgo84@gmail.com",
   "license": "ISC",
   "scripts": {
-    "start": "python3 -m http.server",
+    "start": "npx http-server -c-1 -p 8000",
     "lint": "eslint .",
     "validate": "npm run lint",
     "precommit": "npm run validate",
