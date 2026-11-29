@@ -1,11 +1,17 @@
 /*
  * Where the videos are and how they are encoded.
  *
- * In development the videos are served from video/web/ next to the page.
- * For production, change videoBase to the public URL of the R2 bucket
- * (the bucket must send CORS headers for this origin).
+ * Online the videos come from the Cloudflare R2 bucket "listen-to-the-theatre"
+ * (its CORS policy must allow the origin of the page). On localhost they are
+ * served from video/web/ next to the page; add ?videos=r2 to the URL to try
+ * the online videos from localhost.
  */
-export const videoBase = './video/web/';
+const r2Base = 'https://pub-03babead75384abe9f8db05a22b683c4.r2.dev/'
+  , localBase = './video/web/'
+  , isLocal = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname)
+  , forceR2 = new window.URLSearchParams(window.location.search).get('videos') === 'r2';
+
+export const videoBase = isLocal && !forceR2 ? localBase : r2Base;
 
 // Same order as the old YouTube players: stage, orchestra pit, stalls
 export const videos = [
