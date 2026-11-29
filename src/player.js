@@ -10,6 +10,9 @@
  *    and starts when the current one reaches it, so the music does not jump.
  *    The lead is not fixed: it comes from how long the last seeks and starts
  *    took on this device.
+ * At the start a short download measures the connection, and the biggest
+ * video size that it can carry is chosen (or the one asked with ?q=).
+ *
  * The picture changes on the first frame of the new video
  * (requestVideoFrameCallback), never on an old or black frame.
  *
@@ -18,7 +21,8 @@
  *  player:time {buffer, progress, currentTime, duration},
  *  player:focus {index}
  */
-import {videoBase, videos, encodings, videoSize} from './config.js';
+import {videoBase, videos, encodings, renditions, framerate, audioBitrate}
+  from './config.js';
 import * as sphere from './sphere.js';
 import * as audio from './audio.js';
 
@@ -35,6 +39,14 @@ const bodyElement = document.querySelector('body')
   , leadFactor = 1.3
   , leadMin = 0.08
   , leadMax = 2
+  // Bandwidth measure at the start: download for at most measureMaxMs or
+  // measureBytes. The choice is pessimistic (the size does not change
+  // later): a size is chosen when the line carries its highest bitrate
+  // times bandwidthMargin, i.e. all the 3 videos downloading at the same
+  // time (the paused ones are parked).
+  , measureMaxMs = 3000
+  , measureBytes = 3 * 1024 * 1024
+  , bandwidthMargin = 3
   , emit = (name, detail) => {
     bodyElement.dispatchEvent(new window.CustomEvent(name, {detail}));
   }
@@ -83,9 +95,9 @@ let focused = 0
   , lastPark = 0;
 
 /**
- * AV1 when the browser decodes it smoothly, otherwise H.264.
+ * AV1 when the browser decodes it smoothly at this size, otherwise H.264.
  */
-const chooseEncoding = async() => {
+const chooseEncoding = async rendition => {
   const probe = document.createElement('video')
     , fallback = encodings[encodings.length - 1];
 
@@ -98,10 +110,10 @@ const chooseEncoding = async() => {
           'type': 'file',
           'video': {
             'contentType': encoding.contentType.replace(/, mp4a[^"]*/, ''),
-            'width': videoSize.width,
-            'height': videoSize.height,
-            'bitrate': encoding.bitrate,
-            'framerate': videoSize.framerate
+            'width': rendition.width,
+            'height': rendition.height,
+            'bitrate': rendition.bitrate[encoding.name],
+            framerate
           }
         });
 
@@ -116,6 +128,95 @@ const chooseEncoding = async() => {
   }
 
   return fallback;
+};
+
+/**
+ * Download the start of a file for a short time and return the speed of
+ * the connection in bits per second (0 if the download fails). The time
+ * counts from the request, so the delay of the server is in the measure:
+ * the player does many small requests (seeks), and that delay matters.
+ */
+const measureBandwidth = async url => {
+  const controller = new window.AbortController()
+    , timer = window.setTimeout(() => controller.abort(), measureMaxMs)
+    , begin = window.performance.now();
+  let bytes = 0;
+
+  try {
+    const response = await window.fetch(url, {
+        'cache': 'no-store',
+        'signal': controller.signal
+      })
+      , reader = response.body.getReader();
+
+    while (bytes < measureBytes) {
+      // eslint-disable-next-line no-await-in-loop
+      const {done, value} = await reader.read();
+
+      if (done) {
+        break;
+      }
+      bytes += value.length;
+    }
+    controller.abort();
+  } catch (error) {
+    // Aborted after measureMaxMs: the bytes so far are the measure
+    if (error.name !== 'AbortError') {
+      console.warn('Bandwidth measure failed', error);
+
+      return 0;
+    }
+  } finally {
+    window.clearTimeout(timer);
+  }
+  const seconds = (window.performance.now() - begin) / 1000;
+
+  return seconds > 0 ? bytes * 8 / seconds : 0;
+};
+
+/**
+ * The biggest size (and its encoding) that the connection can carry, or
+ * the one asked in the URL (?q=4k, 1080, 720, 480).
+ */
+const chooseRendition = async() => {
+  const asked = renditions.find(({name}) =>
+      name === new window.URLSearchParams(window.location.search).get('q'))
+    , smallest = renditions[renditions.length - 1];
+
+  if (asked) {
+    const encoding = await chooseEncoding(asked);
+
+    console.info(`Video size ${asked.name} (from the URL), ${encoding.name}`);
+
+    return {'rendition': asked, encoding};
+  }
+
+  const bandwidth = await measureBandwidth(
+    `${videoBase}${videos[0].name}${smallest.suffix}` +
+    `${encodings[encodings.length - 1].suffix}`);
+  let choice = null;
+
+  if (bandwidth > 0) {
+    for (const rendition of renditions) {
+      // eslint-disable-next-line no-await-in-loop
+      const encoding = await chooseEncoding(rendition)
+        , needed = (rendition.bitrate[encoding.name] + audioBitrate) *
+          bandwidthMargin;
+
+      if (needed <= bandwidth) {
+        choice = {rendition, encoding};
+        break;
+      }
+    }
+  }
+  if (!choice) {
+    // Slower than the smallest size, or no measure: the smallest size
+    choice = {'rendition': smallest, 'encoding': await chooseEncoding(smallest)};
+  }
+  console.info(`Bandwidth ${(bandwidth / 1e6).toFixed(1)} Mbit/s: ` +
+    `video size ${choice.rendition.name}, ${choice.encoding.name}`);
+
+  return choice;
 };
 
 const createVideo = src => {
@@ -359,15 +460,15 @@ const backToStart = () => {
 };
 
 const start = async() => {
-  const encoding = await chooseEncoding();
+  const {rendition, encoding} = await chooseRendition();
 
-  console.info(`Video encoding: ${encoding.suffix}`);
   sphere.mount(stageElement, dragLayer);
   sphere.onFrame(audio.setOrientation);
   sphere.onFrame(onFrame);
 
   videos.forEach(({name}) => {
-    const video = createVideo(`${videoBase}${name}${encoding.suffix}`);
+    const video = createVideo(
+      `${videoBase}${name}${rendition.suffix}${encoding.suffix}`);
 
     elements.push(video);
     audio.attach(video);

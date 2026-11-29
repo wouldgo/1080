@@ -25,15 +25,56 @@ export const videos = [
 // first-order ambisonics (AmbiX, 4 channels) in AAC.
 export const encodings = [
   {
+    'name': 'av1',
     'suffix': '.av1.mp4',
-    'contentType': 'video/mp4; codecs="av01.0.12M.08, mp4a.40.2"',
-    'bitrate': 11000000
+    'contentType': 'video/mp4; codecs="av01.0.12M.08, mp4a.40.2"'
   },
   {
+    'name': 'h264',
     'suffix': '.h264.mp4',
-    'contentType': 'video/mp4; codecs="avc1.640033, mp4a.40.2"',
-    'bitrate': 16000000
+    'contentType': 'video/mp4; codecs="avc1.640033, mp4a.40.2"'
   }
 ];
 
-export const videoSize = {'width': 3840, 'height': 1920, 'framerate': 30000 / 1001};
+// Each video in each encoding exists in these sizes, the biggest first
+// (scripts/encode-renditions.sh makes the smaller ones). The file is
+// <name><suffix><encoding suffix>, e.g. palco.720.av1.mp4.
+// bitrate: the video bitrate to plan for (bits per second), used to choose
+// the size that the connection can carry. H.264: the cap of the encoder.
+// AV1: the highest average of the 3 videos + 30% (its cap is much higher,
+// but it only stops rare peaks: see scripts/encode-renditions.sh).
+export const renditions = [
+  {
+    'name': '4k',
+    'suffix': '',
+    'width': 3840,
+    'height': 1920,
+    'bitrate': {'av1': 11000000, 'h264': 16000000}
+  },
+  {
+    'name': '1080',
+    'suffix': '.1080',
+    'width': 2160,
+    'height': 1080,
+    'bitrate': {'av1': 4300000, 'h264': 5500000}
+  },
+  {
+    'name': '720',
+    'suffix': '.720',
+    'width': 1440,
+    'height': 720,
+    'bitrate': {'av1': 2600000, 'h264': 2800000}
+  },
+  {
+    'name': '480',
+    'suffix': '.480',
+    'width': 960,
+    'height': 480,
+    'bitrate': {'av1': 1500000, 'h264': 1400000}
+  }
+];
+
+export const framerate = 30000 / 1001;
+
+// Bits per second of the audio track (the same in all the files)
+export const audioBitrate = 256000;
