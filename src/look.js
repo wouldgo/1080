@@ -8,12 +8,20 @@
  * Each of the 3 videos has its own view. When you go to another video and
  * then come back, the view is the same as when you left it.
  */
-import {setView} from './sphere.js';
+import {setView, degreesPerPixel} from './sphere.js';
 
 const bodyElement = document.querySelector('body')
   , dragLayer = document.querySelector('.drag-layer')
   , views = new Map()
-  , defaultView = {'yaw': 0, 'pitch': 0, 'fov': 100}
+  // Vertical fov (degrees, see sphere.js). It can be changed from the URL
+  // to try other values, e.g. ?fov=70
+  , urlFov = Number.parseFloat(
+    new window.URLSearchParams(window.location.search).get('fov'))
+  , defaultView = {
+    'yaw': 0,
+    'pitch': 0,
+    'fov': Number.isFinite(urlFov) ? Math.max(30, Math.min(150, urlFov)) : 90
+  }
   , keyStep = 5
   , clampPitch = value => Math.max(-90, Math.min(90, value))
   , wrapYaw = value => ((value % 360) + 360) % 360
@@ -135,11 +143,8 @@ dragLayer.addEventListener('pointermove', event => {
 
     return;
   }
-  const view = viewOf(focused.index)
-    // Degrees for each pixel: the field of view divided by the size
-    // (the fov is measured on the longer side of the viewport)
-    , degPerPixel = view.fov /
-      (Math.max(dragLayer.clientWidth, dragLayer.clientHeight) || 800)
+  // Degrees for each pixel in the middle of the screen (sphere.js)
+  const degPerPixel = degreesPerPixel()
     , deltaX = event.clientX - drag.posX
     , deltaY = event.clientY - drag.posY
     // "Grab" feeling, like on YouTube: drag right -> look left
