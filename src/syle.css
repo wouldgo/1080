@@ -15,10 +15,13 @@ html {
  * below the size of its content (the video follows the window).
  */
 body {
+  box-sizing: border-box;
   height: 100vh;
   height: 100dvh;
   margin: 0;
-  padding: 0;
+  /* Video and controls take 90% of the window in both directions */
+  padding: 5vh 5vw;
+  padding: 5dvh 5vw;
   border: 0;
   overflow: hidden;
 
