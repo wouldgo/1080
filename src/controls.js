@@ -1,6 +1,5 @@
 /*global mdc*/
 import {nextVideo, prevVideo, play, restart} from './player.js';
-import {getMode, setMode} from './audio.js';
 
 const bodyElement = document.querySelector('body')
   , bannerElement = document.querySelector('.banner')
@@ -13,21 +12,6 @@ const bodyElement = document.querySelector('body')
   , nextElement = document.querySelector('.next')
   , progressElement = document.querySelector('.mdc-linear-progress')
   , timeElement = document.querySelector('.time')
-  , audioModeElement = document.querySelector('.audio-mode')
-  , audioModes = {
-    'headphones': {'icon': 'headphones', 'title': 'Audio 3D per cuffie (clicca per le casse)'},
-    'speakers': {'icon': 'speaker', 'title': 'Audio per casse stereo (clicca per le cuffie)'}
-  }
-  , showAudioMode = mode => {
-    setMode(mode);
-    audioModeElement.innerHTML = audioModes[mode].icon;
-    audioModeElement.title = audioModes[mode].title;
-    try {
-      window.localStorage.setItem('audio-mode', mode);
-    } catch (error) {
-      // Private mode: the choice is not saved, that is fine
-    }
-  }
   , linearProgress = new mdc.linearProgress.MDCLinearProgress(progressElement)
   , formatTime = function format(time) {
       // Hours, minutes and seconds
@@ -79,7 +63,6 @@ bodyElement.addEventListener('player:ready', () => {
 
   controlsElement.classList.add('paused');
   playElement.classList.remove('hidden');
-  audioModeElement.classList.remove('hidden');
   bannerElement.classList.remove('hidden');
 }, false);
 
@@ -158,18 +141,3 @@ nextElement.addEventListener('click', () => {
 
   return nextVideo();
 }, false);
-
-audioModeElement.addEventListener('click', () => {
-  showAudioMode(getMode() === 'speakers' ? 'headphones' : 'speakers');
-}, false);
-
-(() => {
-  let saved = null;
-
-  try {
-    saved = window.localStorage.getItem('audio-mode');
-  } catch (error) {
-    saved = null;
-  }
-  showAudioMode(audioModes[saved] ? saved : 'headphones');
-})();
