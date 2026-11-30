@@ -42,22 +42,55 @@ a, a:hover {
   display: grid;
   place-items: center;
   overflow: hidden;
+  /* cqw / cqh below are 1% of the width / height of the center */
+  container-type: size;
 }
 
-/* Welcome text: centered, scrolls on its own if the window is too small */
+/*
+ * Welcome text: centered, text and logos always fit without scrolling.
+ * Everything inside is sized in em, so the font size sets the height of the
+ * whole banner (about 24em): it follows the width (lines may wrap on narrow
+ * screens) but never goes above what the height of the center allows.
+ * The scroll stays only as a last resort for very small windows.
+ */
 .banner {
   box-sizing: border-box;
   max-width: 100%;
   max-height: 100%;
   overflow-y: auto;
-  padding: var(--bar-padding);
+  padding: min(var(--bar-padding), 1em);
 
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: clamp(1rem, 4vh, 2.5rem);
+  gap: 1em;
   text-align: center;
-  font-size: clamp(1rem, 2.4vw, 1.5rem);
+  font-size: min(1.5rem, max(1rem, 2.4cqw), 3.4cqh);
+}
+
+/*
+ * Wide and low center (phone in landscape, small laptop window): the text
+ * goes in two columns, half as high, so the font can stay bigger.
+ */
+@container (aspect-ratio > 2.2) and (height < 35rem) {
+  .banner {
+    font-size: min(1.5rem, 1.5cqw, 5.4cqh);
+  }
+
+  .banner .text {
+    columns: 2;
+    column-gap: 3em;
+  }
+
+  .banner .text p {
+    break-inside: avoid;
+  }
+
+  /* The first line of each column starts at the top */
+  .banner .text p:first-child,
+  .banner .text p.gap:first-of-type {
+    margin-top: 0;
+  }
 }
 
 .banner p {
@@ -72,8 +105,9 @@ a, a:hover {
   margin-top: 1.5em;
 }
 
+/* 40em wide is about 5em high */
 .banner .logos {
-  width: min(100%, 1260px);
+  width: min(100%, 40em, 1260px);
   height: auto;
 }
 

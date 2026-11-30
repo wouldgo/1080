@@ -21,7 +21,7 @@
  *  player:time {buffer, progress, currentTime, duration},
  *  player:focus {index}
  */
-import {videoBase, videos, encodings, renditions, framerate, audioBitrate}
+import {videoBase, videos, firstVideo, encodings, renditions, framerate, audioBitrate}
   from './config.js';
 import * as sphere from './sphere.js';
 import * as audio from './audio.js';
@@ -85,7 +85,7 @@ const bodyElement = document.querySelector('body')
   // Media time of the last park, for each video
   , parkedAt = [];
 
-let focused = 0
+let focused = firstVideo
   , isReady = false
   , isPlaying = false
   , hasStarted = false
@@ -452,9 +452,9 @@ const backToStart = () => {
   });
   parkedAt.length = 0;
   lastSecond = -1;
-  focused = 0;
-  sphere.setVideo(elements[0]);
-  audio.setActive(0);
+  focused = firstVideo;
+  sphere.setVideo(elements[firstVideo]);
+  audio.setActive(firstVideo);
   stageElement.classList.remove('active');
   emit('player:ended');
 };

@@ -20,6 +20,9 @@ export const videos = [
   {'name': 'platea', 'label': 'Platea'}
 ];
 
+// The video shown first, on load and when the performance starts again
+export const firstVideo = videos.findIndex(({name}) => name === 'orchestra');
+
 // Each video exists in two versions. AV1 first: it is used when the browser
 // can decode it smoothly, otherwise H.264. The audio is the same in both:
 // first-order ambisonics (AmbiX, 4 channels) in AAC.
